@@ -7,3 +7,5 @@ node_modules/
 !.env.example
 coverage/
 *.tgz
+apps/web/dist/
+apps/web/dist-demo/

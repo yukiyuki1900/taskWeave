@@ -17,7 +17,7 @@
     "workflow:demo": "node bin/taskweave.mjs workflow run --demo --file examples/workflows/demo.json --workspace .demo/workflow",
     "eval:demo": "node bin/taskweave.mjs eval --demo --suite examples/evaluation/demo.json --workspace .cache/evaluations",
     "eval": "node bin/taskweave.mjs eval --suite examples/evaluation/baseline.json --workspace .cache/evaluations",
-    "test": "node --import tsx --test packages/*/test/*.test.ts tests/integration/*.test.ts tests/e2e/*.test.ts",
+    "test": "node --import tsx --test packages/*/test/*.test.ts apps/runtime/test/*.test.ts tests/integration/*.test.ts tests/e2e/*.test.ts",
     "typecheck": "tsc --noEmit && npm run typecheck --workspace @taskweave/web",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "server": "node apps/server/bin/taskweave-server.mjs",
@@ -26,7 +26,8 @@
     "web:demo:build": "npm run build --workspace @taskweave/web -- --mode demo",
     "showcase:serve": "node --import tsx scripts/showcase/serve.ts",
     "showcase:capture": "node --import tsx scripts/showcase/capture.ts",
-    "release:source": "node scripts/release/source.mjs"
+    "release:source": "node scripts/release/source.mjs",
+    "runtime": "node bin/taskweave-runtime.mjs"
   },
   "dependencies": {
     "tsx": "4.23.15"

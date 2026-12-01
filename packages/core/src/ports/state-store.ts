@@ -1,10 +1,9 @@
 import type { Task, TaskEvent, ToolResult, WorkflowEvent, WorkflowRun } from '../types.ts';
+import type { WorkspaceLock } from './workspace-lock.ts';
 
 /** Mutations belong to one workspace lock; snapshots, events and receipts keep their v1 encoding. */
-export interface StateStore {
+export interface LocalStateData {
   readonly workspace: string;
-  withLock<T>(action: () => Promise<T>): Promise<T>;
-  assertLocked(): void;
   load(id: string): Promise<Task>;
   list(): Promise<Task[]>;
   save(task: Task): Promise<void>;
@@ -20,6 +19,9 @@ export interface StateStore {
   checkRecord<T>(taskId: string, key: string): Promise<T | null>;
   saveCheckRecord(taskId: string, key: string, record: unknown): Promise<void>;
 }
+
+/** Compatibility composition for the local v1 engine. Service persistence uses PlatformStore. */
+export interface StateStore extends LocalStateData, WorkspaceLock {}
 
 /** Observation only: no lock, mutation, receipt or command API is available. */
 export type ReadStateStore = Pick<StateStore, 'workspace' | 'load' | 'list' | 'events' | 'loadWorkflow' | 'listWorkflows' | 'workflowEvents'>;

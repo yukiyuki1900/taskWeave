@@ -1,0 +1,7 @@
+{
+  "kind": "document",
+  "goal": "读取 brief.md，生成 TaskWeave Runtime 的使用说明，明确执行完成与人工验收的区别。",
+  "acceptanceCriteria": ["包含运行入口与产物说明", "明确没有自动进行业务验收"],
+  "maxSteps": 24,
+  "timeoutMs": 300000
+}

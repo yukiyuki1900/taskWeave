@@ -4,6 +4,8 @@
 
 目录和依赖规则见 [模块边界与迁移](architecture/module-boundaries.md)，后续应用拆分见 [路线图](roadmap.md)。
 
+平台演进的领域模型、Server/Runtime 状态归属、消息协议与本地兼容规则见 [v0.6 MR 1 设计](architecture/platform-v0.6.md)。MR 4 已将平台契约、SQLite 与复制目录接入独立 Runtime；本文其余内容仍描述 v0.5 本地运行链路，新增链路见 [Runtime 指南](guides/runtime.md)。
+
 | 模块 | 职责 |
 | --- | --- |
 | `apps/server` | 本地只读 HTTP 查询、观察版本、对外视图投影与可选静态托管；不执行任务 |

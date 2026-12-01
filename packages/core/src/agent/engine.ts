@@ -17,6 +17,8 @@ export interface RunOptions {
   timeoutMs?: number;
   signal?: AbortSignal;
   onEvent?: (event: TaskEvent) => void;
+  /** A platform execution cannot create unmanaged local child tasks. */
+  managed?: boolean;
 }
 
 export class TaskEngine {
@@ -87,6 +89,7 @@ export class TaskEngine {
       }
       task.status = 'running';
       delete task.error;
+      delete task.errorCode;
       await emit('task.started', { steps: task.steps, maxSteps: task.maxSteps });
       const workspace = this.services.workspace(this.store.workspace);
       while (true) {
@@ -117,7 +120,7 @@ export class TaskEngine {
           }
           await emit('tool.started', { name: call.function.name, callId: call.id });
           const cached = await this.store.receipt(task.id, callKey);
-          const result = cached ?? await executeTool(call.function.name, call.function.arguments, { services: this.services, task, store: this.store, workspace, callKey, signal, config: this.config });
+          const result = cached ?? await executeTool(call.function.name, call.function.arguments, { services: this.services, task, store: this.store, workspace, callKey, signal, config: this.config, managed: options.managed });
           // Receipt precedes message checkpoint; replay reuses it after a crash.
           if (!cached) await this.store.saveReceipt(task.id, callKey, result);
           recordResult(result);
@@ -142,7 +145,7 @@ export class TaskEngine {
         if (context.archivedRounds) await emit('context.compacted', { archivedRounds: context.archivedRounds });
         task.steps++;
         await emit('model.started', { step: task.steps });
-        const turn = await this.provider.complete(context.messages, availableTools(this.config, Boolean(task.workflow)), signal);
+        const turn = await this.provider.complete(context.messages, availableTools(this.config, Boolean(task.workflow) || options.managed === true), signal);
         signal.throwIfAborted();
         task.usage.input += turn.usage?.input ?? 0;
         task.usage.output += turn.usage?.output ?? 0;
@@ -164,6 +167,7 @@ export class TaskEngine {
       }
     } catch (error) {
       task.status = signal.aborted && !deadline.aborted ? 'cancelled' : 'failed';
+      task.errorCode = deadline.aborted ? 'TIMEOUT' : signal.aborted ? 'CANCELLED' : error instanceof TaskWeaveError ? error.code : 'AGENT_INTERNAL';
       task.error = deadline.aborted ? '本次执行超过时限；检查点已保留' : signal.aborted ? '本次执行已取消；检查点已保留' : errorMessage(error);
       await emit(`task.${task.status}`, { message: task.error });
       return task;

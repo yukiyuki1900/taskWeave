@@ -1,6 +1,8 @@
 # 模块边界与目录迁移
 
-目录整理始于 v0.3，保持本地单用户、固定 DAG 串行执行。v0.5 MR 1 新增只读 Server，MR 2 新增 Web，MR 3 新增静态回放；尚无独立 Runtime 或 Gateway。只在实现对应功能时建立应用目录。
+目录整理始于 v0.3，保持本地单用户、固定 DAG 串行执行。v0.5 MR 1 新增只读 Server，MR 2 新增 Web，MR 3 新增静态回放；v0.6 MR 4 新增独立 Runtime 操作者入口；Gateway 尚未实现。只在实现对应功能时建立应用目录。
+
+v0.6 MR 1 在 contracts/platform 增加无外部依赖的领域类型、Runtime v1 消息解析与纯准入分类；未新增应用或存储适配器。契约从 contracts 根入口导出，MR 4 的独立 Runtime 已使用该协议；既有本地 JSON/JSONL 执行保持兼容。状态归属与后续迁移见 [平台设计](platform-v0.6.md)。
 
 ## 工作区结构
 
@@ -11,6 +13,9 @@ apps/cli/
   src/bootstrap.ts       操作者环境配置与本地依赖组装
   src/commands/          参数校验、信号与控制动作
   src/presentation/      帮助文本、终端和 JSON 输出
+apps/runtime/src/
+  main.ts                可信操作者 CLI、宿主锁与依赖组装
+  profile.ts             固定 Agent/模型/配置引用与执行依赖解析
 apps/server/src/
   app.ts                 只读路由、参数、HTTP 响应与错误
   queries/               任务、工作流、报告、事件及产物查询
@@ -30,6 +35,7 @@ packages/contracts/src/  http 展示模型、task、workflow、events、artifact
 packages/core/src/
   task/                  任务类型、初始化、稳定身份
   workflow/              依赖图、串行编排、attempt 校验与恢复
+  runtime/               队列执行、状态桥接、恢复、副作用账本与报告
   agent/                 模型协议、上下文、执行循环
   tools/                 工具声明、参数校验、调用
   validation/            规则、验收、命令账本
@@ -40,11 +46,14 @@ packages/core/src/
 packages/adapters/src/
   providers/             兼容模型 HTTP 与固定脚本演示
   storage/filesystem/    快照、事件、回执、锁和操作者配置读取
+  storage/sqlite/        平台短事务、队列、事件、会话与副作用持久化
+  storage/artifacts/     不可变内容与复制执行目录
   workspace/local/       本地文件访问、hash、冲突检测和原子更新
   checks/process/        子进程、cwd 校验、环境与资源限制
   runtime.ts             本地 RuntimeServices 实现组装
 packages/evaluation/src/ 用例执行与逐例报告
 packages/core/test/      无真实 I/O 的核心单元测试
+apps/runtime/test/      同机 Runtime 集成与恢复用例
 tests/integration/      跨层行为、持久化、命令和恢复测试
 tests/e2e/              CLI 与完整工作流测试
 ```
@@ -54,6 +63,7 @@ tests/e2e/              CLI 与完整工作流测试
 - contracts 无外部依赖，只包含共享协议及其简单判定。
 - core 依赖 contracts；不导入 adapters、CLI、evaluation、文件系统、HTTP 或子进程。
 - adapters 实现 core 的 ports，可以依赖 core 与 contracts。
+- runtime 应用组合 contracts、core 和 adapters；核心 Runtime 逻辑不依赖应用入口或基础设施。
 - evaluation 组合 core 与 adapters，提供独立的离线评测宿主。
 - Web 只依赖 contracts 展示类型，不导入 Node.js、core、adapters 或 Server；浏览器单独类型检查。
 - Server 组合 contracts/core/adapters，使用 ReadStateStore 和只读文件端口；不依赖 CLI 或 evaluation。
@@ -120,3 +130,7 @@ WorkflowEngine 和 TaskReviewer 的首个参数同样是 RuntimeServices。直�
 旧 `src/*.ts` 内部路径已迁移，不保留同名转发树。仓库尚未发布库 SDK；如果已有脚本直接导入这些内部文件，需要改用明确的包入口。CLI 参数、退出码、环境变量、演示和评测命令保持兼容，根目录 bin/taskweave.mjs 为既有 --env-file 用法保留转发入口。
 
 `.taskweave/tasks`、events、receipts、check-runs、workflows 与锁的文件布局、v1 编码、ID 和配置指纹算法保持兼容，不需要迁移数据。
+
+## v0.6 Runtime 接入
+
+`core/runtime` 实现队列消费和 ExecutionStateStore，将既有 Agent Loop 的 StateStore 接到 SQLite 会话、不可变检查点、细粒度 trace 与模型/工具/检查账本。`apps/runtime` 只负责可信宿主组装、CLI 与配置解析；没有监听端口。当前只支持目录复制与单宿主，不直接批准业务 Task 或调度 DAG。已编写用例但本轮未执行，操作和恢复边界见 [Runtime 指南](../guides/runtime.md)。

@@ -64,7 +64,11 @@ function relative(args: Record<string, unknown>): string {
   return args.path;
 }
 
-export interface ToolContext { task: Task; store: StateStore; workspace: WorkspacePort; services: RuntimeServices; callKey: string; signal: AbortSignal; config?: RuntimeConfig }
+export interface ToolContext {
+  managed?: boolean;
+  task: Task; store: StateStore; workspace: WorkspacePort; services: RuntimeServices;
+  callKey: string; signal: AbortSignal; config?: RuntimeConfig;
+}
 
 export function availableTools(config: RuntimeConfig, workflow = false): ToolDefinition[] {
   const names = Object.keys(config.checks);
@@ -75,6 +79,7 @@ export function availableTools(config: RuntimeConfig, workflow = false): ToolDef
 export async function executeTool(name: string, raw: string, ctx: ToolContext): Promise<ToolResult> {
   try {
     ctx.signal.throwIfAborted();
+    if (ctx.managed && name === 'create_task') throw new TaskWeaveError('PLATFORM_MANAGED_TASK', '平台执行不能创建未编排的本地子任务');
     if (ctx.task.workflow) {
       await assertWorkflowTask(ctx.store, ctx.task, true);
       if (name === 'create_task') throw new TaskWeaveError('WORKFLOW_MANAGED_TASK', '工作流节点由定义调度，不能创建未编排子任务');

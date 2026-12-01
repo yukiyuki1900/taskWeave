@@ -32,6 +32,7 @@ export interface Task {
   usage: { input: number; output: number };
   answer?: string;
   error?: string;
+  errorCode?: string;
   validationPolicy?: ValidationPolicy;
   executionConfigHash?: string;
   validation?: ValidationRun;
@@ -40,6 +41,7 @@ export interface Task {
 }
 
 export interface TaskInput {
+  managed?: boolean;
   workflow?: WorkflowRef;
   kind: TaskKind;
   goal: string;
